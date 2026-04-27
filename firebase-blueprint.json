@@ -1,0 +1,122 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "User account and settings including psyche tracking state.",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "trialStartDate": { "type": "string", "format": "date-time" },
+        "isSubscribed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role", "trialStartDate", "isSubscribed"]
+    },
+    "SleepLog": {
+      "title": "Sleep Log",
+      "description": "Daily sleep pattern entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "date": { "type": "string", "format": "date" },
+        "durationHours": { "type": "number" },
+        "quality": { "type": "integer", "description": "1-10 scale" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "date", "durationHours", "quality"]
+    },
+    "ScreenTimeLog": {
+      "title": "Screen Time Log",
+      "description": "Daily screen usage metrics.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "date": { "type": "string", "format": "date" },
+        "totalMinutes": { "type": "integer" },
+        "topApps": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "date", "totalMinutes"]
+    },
+    "CommunicationSample": {
+      "title": "Communication Sample",
+      "description": "Sample of user's written communication for psyche analysis.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "text": { "type": "string" },
+        "context": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "text", "timestamp"]
+    },
+    "PsycheReport": {
+      "title": "Psyche Analysis Report",
+      "description": "AI generated insights based on collected data.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "summary": { "type": "string" },
+        "sleepInsight": { "type": "string" },
+        "screenTimeInsight": { "type": "string" },
+        "commInsight": { "type": "string" },
+        "advice": { "type": "string" },
+        "moodScore": { "type": "integer" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "summary", "timestamp"]
+    },
+    "EmotionalAidSession": {
+      "title": "Emotional Aid Chat",
+      "description": "A chat session for emotional support.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "messages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "role": { "type": "string", "enum": ["user", "assistant"] },
+              "content": { "type": "string" },
+              "timestamp": { "type": "string", "format": "date-time" }
+            }
+          }
+        },
+        "lastUpdated": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "messages"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "User",
+      "description": "Individual user document."
+    },
+    "sleep_logs/{logId}": {
+      "schema": "SleepLog",
+      "description": "Global collection of sleep logs."
+    },
+    "screen_time_logs/{logId}": {
+      "schema": "ScreenTimeLog",
+      "description": "Global collection of screen time logs."
+    },
+    "communication_samples/{sampleId}": {
+      "schema": "CommunicationSample",
+      "description": "Text samples for analysis."
+    },
+    "psyche_reports/{reportId}": {
+      "schema": "PsycheReport",
+      "description": "Historical psyche reports."
+    },
+    "emotional_aid_sessions/{sessionId}": {
+      "schema": "EmotionalAidSession",
+      "description": "Active and past support chats."
+    }
+  }
+}

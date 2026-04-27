@@ -1,0 +1,85 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Users ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) 
+        && (incoming().role == 'user' || (incoming().role == 'admin' && request.auth.token.email == 'nyangamilimo7@gmail.com'))
+        && incoming().isSubscribed == false
+        && incoming().keys().hasAll(['uid', 'email', 'role', 'trialStartDate', 'isSubscribed', 'createdAt']);
+      allow update: if (isOwner(userId) && (
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'isSubscribed']) ||
+        (request.auth.token.email == 'nyangamilimo7@gmail.com' && incoming().diff(existing()).affectedKeys().hasOnly(['role']))
+      )) || isAdmin();
+    }
+
+    // --- Data Logs (Generic Pattern for Sleep, Screen, Comm) ---
+    function isValidSleepLog(data) {
+      return data.userId == request.auth.uid
+        && data.durationHours is number
+        && data.quality is int
+        && data.date is string;
+    }
+
+    match /sleep_logs/{logId} {
+      allow read: if isOwner(existing().userId) || isAdmin();
+      allow create: if isSignedIn() && isValidSleepLog(incoming());
+      allow update, delete: if isOwner(existing().userId) || isAdmin();
+    }
+
+    match /screen_time_logs/{logId} {
+      allow read: if isOwner(existing().userId) || isAdmin();
+      allow create: if isSignedIn() && incoming().userId == request.auth.uid;
+      allow update, delete: if isOwner(existing().userId) || isAdmin();
+    }
+
+    match /communication_samples/{sampleId} {
+      allow read: if isOwner(existing().userId) || isAdmin();
+      allow create: if isSignedIn() && incoming().userId == request.auth.uid;
+      allow update, delete: if isOwner(existing().userId) || isAdmin();
+    }
+
+    match /psyche_reports/{reportId} {
+      allow read: if isOwner(existing().userId) || isAdmin();
+      allow create: if isSignedIn() && incoming().userId == request.auth.uid;
+      allow delete: if isAdmin();
+    }
+
+    match /emotional_aid_sessions/{sessionId} {
+      allow read: if isOwner(existing().userId) || isAdmin();
+      allow create: if isSignedIn() && incoming().userId == request.auth.uid;
+      allow update: if isOwner(existing().userId) || isAdmin();
+    }
+  }
+}
